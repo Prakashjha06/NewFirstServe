@@ -112,6 +112,16 @@ portfolio: {
   type: String,
   default: "",
 },
+role: {
+  type: String,
+  enum: [
+    "student",
+    "recruiter",
+    "admin",
+    "super_admin",
+  ],
+  default: "student",
+},
 savedJobs: [
   {
     type: mongoose.Schema.Types.ObjectId,

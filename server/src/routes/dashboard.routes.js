@@ -1,5 +1,6 @@
 import express from "express";
 import protect from "../middleware/auth.middleware.js";
+import authorize from "../middleware/role.middleware.js";
 
 import {
   recruiterDashboardController,
@@ -10,6 +11,7 @@ const router = express.Router();
 router.get(
   "/recruiter",
   protect,
+  authorize("recruiter", "admin"),
   recruiterDashboardController
 );
 

@@ -2,14 +2,22 @@ import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 import User from "../models/User.js";
 import ApiError from "../utils/ApiError.js";
+import { createNotification } from "./notification.service.js";
 
+// ===============================
+// Apply Job
+// ===============================
 export const applyJob = async (
   applicantId,
   jobId,
   coverLetter
 ) => {
+  console.log("========== APPLY JOB START ==========");
+
   // Check Job
   const job = await Job.findById(jobId);
+
+  console.log("Job:", job?._id);
 
   if (!job) {
     throw new ApiError(404, "Job not found");
@@ -17,6 +25,8 @@ export const applyJob = async (
 
   // Check User
   const user = await User.findById(applicantId);
+
+  console.log("User:", user?.fullName);
 
   if (!user) {
     throw new ApiError(404, "User not found");
@@ -37,6 +47,8 @@ export const applyJob = async (
       job: jobId,
     });
 
+  console.log("Existing Application:", existingApplication);
+
   if (existingApplication) {
     throw new ApiError(
       400,
@@ -53,6 +65,21 @@ export const applyJob = async (
       coverLetter,
     });
 
+  console.log("Application Created:", application._id);
+
+  // Create Notification
+  console.log("Creating Notification...");
+
+  const notification =
+    await createNotification(
+      job.recruiter,
+      "New Job Application",
+      `${user.fullName} applied for "${job.title}"`,
+      "APPLICATION"
+    );
+
+  console.log("Notification Created:", notification._id);
+
   // Add Applicant to Job
   job.applicants.push(applicantId);
 
@@ -60,11 +87,19 @@ export const applyJob = async (
     validateBeforeSave: false,
   });
 
+  console.log("Job Updated");
+  console.log("========== APPLY JOB END ==========");
+
   return application;
 };
 
-export const getMyApplications = async (userId) => {
-  const applications = await Application.find({
+// ===============================
+// Get My Applications
+// ===============================
+export const getMyApplications = async (
+  userId
+) => {
+  return await Application.find({
     applicant: userId,
   })
     .populate({
@@ -76,11 +111,15 @@ export const getMyApplications = async (userId) => {
     .sort({
       createdAt: -1,
     });
-
-  return applications;
 };
 
-export const getJobApplications = async (jobId, recruiterId) => {
+// ===============================
+// Get Applications of One Job
+// ===============================
+export const getJobApplications = async (
+  jobId,
+  recruiterId
+) => {
   const job = await Job.findOne({
     _id: jobId,
     recruiter: recruiterId,
@@ -90,7 +129,7 @@ export const getJobApplications = async (jobId, recruiterId) => {
     throw new ApiError(404, "Job not found");
   }
 
-  const applications = await Application.find({
+  return await Application.find({
     job: jobId,
   })
     .populate(
@@ -101,20 +140,26 @@ export const getJobApplications = async (jobId, recruiterId) => {
       "job",
       "title company"
     );
-
-  return applications;
 };
 
+// ===============================
+// Update Application Status
+// ===============================
 export const updateApplicationStatus = async (
   applicationId,
   recruiterId,
   status
 ) => {
-  const application = await Application.findById(applicationId)
-    .populate("job");
+  const application =
+    await Application.findById(
+      applicationId
+    ).populate("job");
 
   if (!application) {
-    throw new ApiError(404, "Application not found");
+    throw new ApiError(
+      404,
+      "Application not found"
+    );
   }
 
   if (
@@ -130,6 +175,18 @@ export const updateApplicationStatus = async (
   application.status = status;
 
   await application.save();
+
+  console.log("Updating Status Notification...");
+
+  const notification =
+    await createNotification(
+      application.applicant,
+      "Application Status Updated",
+      `Your application for "${application.job.title}" has been ${status}.`,
+      "APPLICATION"
+    );
+
+  console.log("Notification Created:", notification._id);
 
   return application;
 };

@@ -1,5 +1,6 @@
 import express from "express";
 import protect from "../middleware/auth.middleware.js";
+import authorize from "../middleware/role.middleware.js";
 
 import {
   applyJobController,
@@ -13,6 +14,7 @@ const router = express.Router();
 router.post(
   "/apply",
   protect,
+  authorize("student"),
   applyJobController
 );
 
